@@ -33,6 +33,7 @@ if [ ! -f .env.prod ]; then
     echo "DB_NAME=inventario_it"
     printf 'JWT_SECRET=%s\n' "$(openssl rand -base64 48 | tr -d '/+=' | head -c 48)"
     echo "REDES_PING_MINUTES=$PING"
+    echo "PROXY_SYNC_TOKEN=$(openssl rand -hex 32)"
     echo "# ADMIN_PASSWORD=   (opcional: si se deja vacío se genera una temporal y se pide cambiarla)"
   } > .env.prod
   chmod 600 .env.prod

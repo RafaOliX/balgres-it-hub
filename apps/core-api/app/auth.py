@@ -17,7 +17,7 @@ from contacts.db import engine, get_session
 
 SESSION_HOURS = int(os.getenv("AUTH_SESSION_HOURS", "12") or 12)
 
-MODULES = {"inventario": "Inventario", "contactos": "Empleados", "redes": "Redes", "notas": "Notas", "planos": "Planos", "tickets": "Tickets", "usuarios": "Usuarios y roles", "sistema": "Sistema", "auditoria": "Auditoría"}
+MODULES = {"inventario": "Inventario", "contactos": "Empleados", "redes": "Redes", "notas": "Notas", "planos": "Planos", "tickets": "Tickets", "herramientas": "Herramientas", "usuarios": "Usuarios y roles", "sistema": "Sistema", "auditoria": "Auditoría"}
 
 ACTIONS = {"ver": "Ver", "editar": "Crear y editar", "eliminar": "Eliminar"}
 ALL_PERMS = {f"{m}.{a}" for m in MODULES for a in ACTIONS}
@@ -30,8 +30,9 @@ DEFAULT_ROLES = [
         "contactos.ver", "contactos.editar", "redes.ver", "redes.editar",
         "notas.ver", "notas.editar", "notas.eliminar",
         "planos.ver", "planos.editar", "planos.eliminar",
+        "herramientas.ver", "herramientas.editar",
     ]),
-    ("Consulta", "Solo lectura", ["inventario.ver", "contactos.ver", "redes.ver", "notas.ver", "planos.ver"]),
+    ("Consulta", "Solo lectura", ["inventario.ver", "contactos.ver", "redes.ver", "notas.ver", "planos.ver", "herramientas.ver"]),
 ]
 
 

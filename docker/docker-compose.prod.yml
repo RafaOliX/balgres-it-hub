@@ -26,6 +26,7 @@ services:
       ENVIRONMENT: production
       UPLOADS_DIR: /app/uploads
       REDES_PING_MINUTES: ${REDES_PING_MINUTES:-5}
+      PROXY_SYNC_TOKEN: ${PROXY_SYNC_TOKEN:-}
     depends_on:
       db:
         condition: service_healthy

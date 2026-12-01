@@ -20,6 +20,7 @@ dependencies = [
     "balgres-it-notas @ file:///app/modules/notas/backend",
     "balgres-it-planos @ file:///app/modules/planos/backend",
     "balgres-it-tickets @ file:///app/modules/tickets/backend",
+    "balgres-it-herramientas @ file:///app/modules/herramientas/backend",
 ]
 
 [tool.setuptools.packages.find]
