@@ -14,7 +14,8 @@ if [[ "$WHAT" == "backend" || "$WHAT" == "all" ]]; then
     -v "$ROOT/modules/notas/backend:/app/modules/notas/backend" \
     -v "$ROOT/modules/planos/backend:/app/modules/planos/backend" \
     -v "$ROOT/modules/tickets/backend:/app/modules/tickets/backend" \
-    backend sh -c "pip install -q pytest httpx && cd /app/modules/inventario/backend && python -m pytest -q tests && cd /app/modules/notas/backend && python -m pytest -q tests && cd /app/modules/planos/backend && python -m pytest -q tests && cd /app/modules/tickets/backend && python -m pytest -q tests"
+    -v "$ROOT/modules/herramientas/backend:/app/modules/herramientas/backend" \
+    backend sh -c "pip install -q pytest httpx && cd /app/modules/inventario/backend && python -m pytest -q tests && cd /app/modules/notas/backend && python -m pytest -q tests && cd /app/modules/planos/backend && python -m pytest -q tests && cd /app/modules/tickets/backend && python -m pytest -q tests && cd /app/modules/herramientas/backend && python -m pytest -q tests"
 fi
 
 if [[ "$WHAT" == "frontend" || "$WHAT" == "all" ]]; then

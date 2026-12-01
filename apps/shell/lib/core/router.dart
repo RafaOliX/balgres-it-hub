@@ -13,6 +13,7 @@ import '../pages/login_page.dart';
 import '../pages/usuarios_page.dart';
 import 'auth.dart';
 import 'layout.dart';
+import '../pages/proxy_page.dart';
 
 /// Ruta -> permiso mínimo para entrar (el backend igual lo valida).
 const _guards = {
@@ -24,6 +25,7 @@ const _guards = {
   '/planos': 'planos.ver',
   '/usuarios': 'usuarios.ver',
   '/tickets': 'tickets.ver',
+  '/herramientas': 'herramientas.ver',
 };
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -99,6 +101,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
+          GoRoute(path: '/herramientas', builder: (_, __) => const ProxyPage()),
           GoRoute(path: '/usuarios', builder: (_, __) => const UsuariosPage()),
         ],
       ),

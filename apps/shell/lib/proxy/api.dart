@@ -1,5 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:balgres_it_ui/auth_session.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+// Mismo --dart-define que usa main.dart. Los endpoints del proxy cuelgan de /herramientas/proxy.
+const String _apiBase = String.fromEnvironment('API_BASE', defaultValue: '/api');
+const String kHubBaseUrl = '$_apiBase/herramientas/proxy';
 
 /// URL base del hub. Cambia el default si el shell se sirve desde el mismo
 /// dominio que el hub (en ese caso, deja `defaultValue: '/api'`).
@@ -105,8 +112,8 @@ class Equipo {
         ref: (j['tag'] ?? '').toString(),
         name: (j['equipo'] ?? j['tag'] ?? '').toString(),
         ip: j['ip'] as String?,
-        employeeId: j['employee_id'] as int?,
-        employeeName: j['employee_name'] as String?,
+        equiposCount: (j['equipos'] ?? j['equipos_count']) as int?,
+        employeeName: (j['responsable'] ?? j['employee_name']) as String?,
       );
 }
 
@@ -119,23 +126,22 @@ class ProxyApi {
       : _dio = dio ??
             Dio(BaseOptions(
               baseUrl: kHubBaseUrl,
-              connectTimeout: const Duration(seconds: 5),
-              receiveTimeout: const Duration(seconds: 15),
+              connectTimeout: const Duration(seconds: 20),
+              receiveTimeout: const Duration(seconds: 30),
               headers: {'Content-Type': 'application/json'},
-              // Enviar cookies de sesión si el shell las usa.
-              extra: {'withCredentials': true},
             )) {
-    // TODO(auth): descomenta y adapta cuando confirmes el método.
-    //  Cookie de sesión → ya va con withCredentials, no hace falta aquí.
-    //  Bearer JWT     → añade el interceptor:
-    //
-    // _dio.interceptors.add(InterceptorsWrapper(onRequest: (opt, handler) {
-    //   final token = ref.read(sessionProvider).token;
-    //   if (token != null) opt.headers['Authorization'] = 'Bearer $token';
-    //   handler.next(opt);
-    // }));
+    _dio.interceptors.add(InterceptorsWrapper(
+      onRequest: (o, h) {
+        final t = AuthSession.token;
+        if (t != null) o.headers['Authorization'] = 'Bearer $t';
+        h.next(o);
+      },
+      onError: (e, h) {
+        if (e.response?.statusCode == 401 && AuthSession.token != null) AuthSession.onUnauthorized?.call();
+        h.next(e);
+      },
+    ));
   }
-
   // Listas
   Future<List<Lista>> getListas() async {
     final r = await _dio.get('/listas');
@@ -156,10 +162,11 @@ class ProxyApi {
   }
 
   /// El backend real expone DELETE /listas/{lid}/dominios con body.
-  Future<Lista> removeDominios(int listaId, List<String> domains) async {
-    final r = await _dio.delete('/listas/$listaId/dominios',
-        data: {'domains': domains});
-    return Lista.fromJson(r.data as Map<String, dynamic>);
+  
+  Future<void> removeDominios(int listaId, List<String> domains) async {
+    for (final d in domains) {
+      await _dio.delete('/listas/$listaId/dominios', queryParameters: {'domain': d});
+    }
   }
 
   // Grupos

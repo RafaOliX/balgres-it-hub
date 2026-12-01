@@ -18,6 +18,7 @@ class AppLayout extends ConsumerWidget {
         _Dest(icon: Icons.confirmation_number_outlined, selectedIcon: Icons.confirmation_number, label: 'Tickets', path: '/tickets', perm: 'tickets.ver'),
     _Dest(icon: Icons.sticky_note_2_outlined, selectedIcon: Icons.sticky_note_2, label: 'Notas', path: '/notas', perm: 'notas.ver'),
     _Dest(icon: Icons.map_outlined, selectedIcon: Icons.map, label: 'Planos', path: '/planos', perm: 'planos.ver'),
+        _Dest(icon: Icons.build_outlined, selectedIcon: Icons.build, label: 'Herramientas', path: '/herramientas', perm: 'herramientas.ver'),
     _Dest(icon: Icons.admin_panel_settings_outlined, selectedIcon: Icons.admin_panel_settings, label: 'Usuarios', path: '/usuarios', perm: 'usuarios.ver'),
   ];
 
