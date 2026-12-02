@@ -29,6 +29,7 @@ from herramientas import init_db as herramientas_init_db
 from herramientas import router as herramientas_router
 from herramientas import sync_router as herramientas_sync_router
 from herramientas.hooks import hooks as herramientas_hooks
+from herramientas.proxy.models import ProxyAsignacion
 from contacts.models import Employee
 from inventario.models import ItAsset
 from redes import service as redes_service
@@ -101,13 +102,19 @@ def _proxy_assets(session):
     rows = session.exec(
         select(ItAsset).where(ItAsset.deleted_at.is_(None), ItAsset.is_draft == False).order_by(ItAsset.asset_tag)  # noqa: E712
     ).all()
+    # Mapa tag -> grupo_id (para que el frontend sepa en qué grupo está cada equipo)
+    asignaciones = {a.ref: a.grupo_id for a in session.exec(select(ProxyAsignacion)).all()}
     out = []
     for a in rows:
         raw = redes_service.ip_from_specs(a.specs)
         out.append({
-            "tag": a.asset_tag, "equipo": f"{a.category} {a.brand} {a.model}".strip(),
+            "tag": a.asset_tag,
+            "equipo": f"{a.category} {a.brand} {a.model}".strip(),
             "ip": redes_service.parse_ip(raw) if raw else None,
-            "employee_id": a.employee_id, "employee_name": a.assigned_to,
+            "employee_id": a.employee_id,
+            "employee_name": a.assigned_to,
+            "grupo_id": asignaciones.get(a.asset_tag),  # NUEVO
+            "category": a.category,                      # NUEVO
         })
     return out
 
