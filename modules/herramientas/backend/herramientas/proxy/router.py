@@ -11,6 +11,8 @@ from ..hooks import hooks
 from . import service
 from .models import ProxyAsignacion, ProxyDominio, ProxyGrupo, ProxyGrupoLista, ProxyLista
 from .schemas import AsignacionIn, AsignacionLoteIn, DominiosIn, GrupoIn, ListaIn
+from . import ssh
+from .logs import logs_router
 
 router = APIRouter(prefix="/proxy")
 
@@ -280,3 +282,13 @@ def asignar(payload: AsignacionIn, session: Session = Depends(get_session), user
 @router.post("/asignaciones/lote")
 def asignar_lote(payload: AsignacionLoteIn, session: Session = Depends(get_session), user: str = Depends(current_user)):
     return _apply(session, payload.kind, payload.refs, payload.grupo_id, user)
+
+
+# ------------------------------------------------------------------ logs y sincronización inmediata
+router.include_router(logs_router)
+
+
+@router.post("/forzar-sync")
+def forzar_sync():
+    """Ejecuta proxy-hub-sync --force en el servidor Squid por SSH. Permiso: herramientas.editar (POST, guard en main.py)."""
+    return ssh.forzar_sync()

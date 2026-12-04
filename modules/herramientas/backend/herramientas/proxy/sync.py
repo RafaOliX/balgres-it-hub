@@ -13,7 +13,8 @@ from contacts.db import get_session
 
 from . import service
 from .models import ProxySync
-from .schemas import ReportIn
+from .logs import ingest_logs
+from .schemas import LogsIn, ReportIn
 
 MAX_REPORTES = 200
 
@@ -48,3 +49,9 @@ def report(payload: ReportIn, session: Session = Depends(get_session)):
         if row:
             session.delete(row)
     session.commit()
+
+
+@sync_router.post("/logs", status_code=204)
+def logs(payload: LogsIn, session: Session = Depends(get_session)):
+    """Bloqueos y consumo del access.log. Sin sesión de usuario: X-Service-Token, igual que /config y /report."""
+    ingest_logs(session, payload)

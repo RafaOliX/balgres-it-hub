@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:balgres_it_inventario/balgres_it_inventario.dart' show apiError;
+import 'package:balgres_it_ui/balgres_it_ui.dart' show AuthSession;
 import 'package:go_router/go_router.dart';
 
+import '../proxy/api.dart' show proxyApiProvider;
 import '../proxy/providers.dart';
 import 'equipos_page.dart';
 import 'grupos_page.dart';
+import 'logs_page.dart';
+import 'navegacion_page.dart';
 import 'sitios_page.dart';
 
 class ProxyPage extends ConsumerStatefulWidget {
@@ -21,7 +26,7 @@ class _ProxyPageState extends ConsumerState<ProxyPage>
   void initState() {
     super.initState();
     _tc = TabController(
-      length: 3,
+      length: 5,
       vsync: this,
       initialIndex: ref.read(selectedProxyTabProvider),
     );
@@ -50,12 +55,18 @@ class _ProxyPageState extends ConsumerState<ProxyPage>
           onPressed: () => context.go('/herramientas'),
         ),
         title: const Text('Proxy (Squid)'),
+        actions: [
+          if (AuthSession.can('herramientas.editar')) const _ForceSyncButton(),
+        ],
         bottom: TabBar(
+          isScrollable: true,
           controller: _tc,
           tabs: const [
             Tab(icon: Icon(Icons.public), text: '1. Sitios'),
             Tab(icon: Icon(Icons.group_work), text: '2. Grupos'),
             Tab(icon: Icon(Icons.devices), text: '3. Equipos'),
+            Tab(icon: Icon(Icons.analytics_outlined), text: '4. Logs'),
+            Tab(icon: Icon(Icons.travel_explore), text: '5. Navegación'),
           ],
         ),
       ),
@@ -66,7 +77,7 @@ class _ProxyPageState extends ConsumerState<ProxyPage>
           Expanded(
             child: TabBarView(
               controller: _tc,
-              children: const [SitiosPage(), GruposPage(), EquiposPage()],
+              children: const [SitiosPage(), GruposPage(), EquiposPage(), LogsPage(), NavegacionPage()],
             ),
           ),
         ],
@@ -175,5 +186,66 @@ class _ResumenBar extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+/// Pide al hub que ejecute proxy-hub-sync en el servidor Squid (por SSH). Requiere herramientas.editar.
+class _ForceSyncButton extends ConsumerStatefulWidget {
+  const _ForceSyncButton();
+  @override
+  ConsumerState<_ForceSyncButton> createState() => _ForceSyncButtonState();
+}
+
+class _ForceSyncButtonState extends ConsumerState<_ForceSyncButton> {
+  bool _busy = false;
+
+  Future<void> _run() async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      final r = await ref.read(proxyApiProvider).forzarSync();
+      ref.invalidate(listasProvider);
+      ref.invalidate(gruposProvider);
+      ref.invalidate(equiposProvider);
+      ref.invalidate(logsResumenProvider);
+      ref.invalidate(bloqueosProvider);
+      if (!mounted) return;
+      if (r['ok'] == true) {
+        messenger.showSnackBar(const SnackBar(content: Text('Sincronizado con el servidor Squid')));
+      } else {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text('La sincronización falló (código ${r['exit_code']})'),
+            content: SizedBox(
+              width: 480,
+              child: SingleChildScrollView(child: SelectableText((r['salida'] ?? '').toString())),
+            ),
+            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cerrar'))],
+          ),
+        );
+      }
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Error: ${apiError(e)}'), backgroundColor: Colors.red.shade700));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_busy) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16),
+        child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
+      );
+    }
+    final wide = MediaQuery.sizeOf(context).width >= 700;
+    return wide
+        ? Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: FilledButton.tonalIcon(onPressed: _run, icon: const Icon(Icons.sync, size: 18), label: const Text('Forzar sincronización')),
+          )
+        : IconButton(icon: const Icon(Icons.sync), tooltip: 'Forzar sincronización', onPressed: _run);
   }
 }

@@ -1,5 +1,6 @@
 """Schemas Pydantic del proxy."""
 import re
+from datetime import date, datetime
 from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
@@ -82,3 +83,31 @@ class ReportIn(BaseModel):
     version: str = Field(default="", max_length=64)
     ok: bool
     message: str = Field(default="", max_length=500)
+
+
+class BloqueoIn(BaseModel):
+    at: datetime
+    ip: str = Field(max_length=45)
+    domain: str = Field(max_length=255)
+    hits: int = Field(default=1, ge=1, le=10_000_000)
+
+
+class ConsumoIn(BaseModel):
+    day: date
+    ip: str = Field(max_length=45)
+    bytes_total: int = Field(ge=0)
+    requests: int = Field(ge=0)
+
+
+class VisitaIn(BaseModel):
+    day: date
+    ip: str = Field(max_length=45)
+    domain: str = Field(max_length=255)
+    hits: int = Field(ge=1, le=10_000_000)
+    bytes_total: int = Field(default=0, ge=0)
+
+
+class LogsIn(BaseModel):
+    bloqueos: List[BloqueoIn] = Field(default=[], max_length=5000)
+    consumo: List[ConsumoIn] = Field(default=[], max_length=5000)
+    visitas: List[VisitaIn] = Field(default=[], max_length=20000)

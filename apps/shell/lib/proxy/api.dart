@@ -203,6 +203,43 @@ class ProxyApi {
     await _dio.delete('/grupos/$gid');
   }
 
+  // Logs y sincronización inmediata
+  Future<Map<String, dynamic>> getLogsResumen(int horas, {String motivo = 'hub'}) async {
+    final r = await _dio.get('/logs/resumen', queryParameters: {'horas': horas, 'motivo': motivo});
+    return Map<String, dynamic>.from(r.data as Map);
+  }
+
+  Future<List<Bloqueo>> getBloqueos({required int horas, String q = '', String motivo = 'hub'}) async {
+    final r = await _dio.get('/logs/bloqueos',
+        queryParameters: {'horas': horas, 'motivo': motivo, if (q.trim().isNotEmpty) 'q': q.trim()});
+    return (r.data as List)
+        .map((e) => Bloqueo.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+  }
+
+  /// Puede tardar hasta ~60 s: el hub entra por SSH al servidor Squid.
+  Future<Map<String, dynamic>> forzarSync() async {
+    final r = await _dio.post('/forzar-sync',
+        options: Options(receiveTimeout: const Duration(seconds: 90)));
+    return Map<String, dynamic>.from(r.data as Map);
+  }
+
+  // Navegación (tráfico permitido)
+  Future<List<Visita>> getVisitas({required int horas, String q = '', String? ip}) async {
+    final r = await _dio.get('/logs/visitas', queryParameters: {
+      'horas': horas,
+      if (q.trim().isNotEmpty) 'q': q.trim(),
+      if (ip != null && ip.isNotEmpty) 'ip': ip,
+    });
+    return (r.data as List).map((e) => Visita.fromJson(e as Map<String, dynamic>)).toList(growable: false);
+  }
+
+  Future<List<VisitaEquipo>> getVisitasEquipos({required int horas, String q = ''}) async {
+    final r = await _dio.get('/logs/visitas/equipos',
+        queryParameters: {'horas': horas, if (q.trim().isNotEmpty) 'q': q.trim()});
+    return (r.data as List).map((e) => VisitaEquipo.fromJson(e as Map<String, dynamic>)).toList(growable: false);
+  }
+
   // Equipos
   Future<List<Equipo>> getEquipos() async {
     final r = await _dio.get('/equipos');
@@ -237,3 +274,72 @@ class ProxyApi {
 }
 
 final proxyApiProvider = Provider<ProxyApi>((ref) => ProxyApi());
+
+class Bloqueo {
+  final DateTime at;
+  final String ip;
+  final String domain;
+  final int hits;
+  final String motivo;
+  final String? tag;
+  final String? responsable;
+
+  const Bloqueo({
+    required this.at,
+    required this.ip,
+    required this.domain,
+    required this.hits,
+    this.motivo = 'hub',
+    this.tag,
+    this.responsable,
+  });
+
+  factory Bloqueo.fromJson(Map<String, dynamic> j) => Bloqueo(
+        at: DateTime.parse(j['at'] as String).toLocal(),
+        ip: (j['ip'] ?? '').toString(),
+        domain: (j['domain'] ?? '').toString(),
+        hits: (j['hits'] as num?)?.toInt() ?? 1,
+        motivo: (j['motivo'] ?? 'hub').toString(),
+        tag: j['tag'] as String?,
+        responsable: j['responsable'] as String?,
+      );
+}
+
+class Visita {
+  final String domain;
+  final int hits;
+  final int bytes;
+  final int ips;
+  const Visita({required this.domain, required this.hits, required this.bytes, required this.ips});
+  factory Visita.fromJson(Map<String, dynamic> j) => Visita(
+        domain: (j['domain'] ?? '').toString(),
+        hits: (j['hits'] as num?)?.toInt() ?? 0,
+        bytes: (j['bytes'] as num?)?.toInt() ?? 0,
+        ips: (j['ips'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class VisitaEquipo {
+  final String ip;
+  final int hits;
+  final int bytes;
+  final int dominios;
+  final String? tag;
+  final String? responsable;
+  const VisitaEquipo({
+    required this.ip,
+    required this.hits,
+    required this.bytes,
+    required this.dominios,
+    this.tag,
+    this.responsable,
+  });
+  factory VisitaEquipo.fromJson(Map<String, dynamic> j) => VisitaEquipo(
+        ip: (j['ip'] ?? '').toString(),
+        hits: (j['hits'] as num?)?.toInt() ?? 0,
+        bytes: (j['bytes'] as num?)?.toInt() ?? 0,
+        dominios: (j['dominios'] as num?)?.toInt() ?? 0,
+        tag: j['tag'] as String?,
+        responsable: j['responsable'] as String?,
+      );
+}

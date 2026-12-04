@@ -1,8 +1,8 @@
 """Modelos del proxy. Tablas: proxy_* (sin FKs a otros módulos: equipos y empleados se guardan como texto/número)."""
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Optional
 
-from sqlalchemy import UniqueConstraint
+from sqlalchemy import BigInteger, Column, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 
@@ -65,3 +65,36 @@ class ProxySync(SQLModel, table=True):
     ok: bool = Field(default=True)
     version: str = Field(default="", max_length=64)
     message: str = Field(default="", max_length=500)
+
+
+class ProxyBloqueo(SQLModel, table=True):
+    """Bloqueos (TCP_DENIED/403) agregados por minuto, IP y dominio. Los envía proxy-sync.py."""
+    __tablename__ = "proxy_bloqueos"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    at: datetime = Field(index=True)
+    ip: str = Field(max_length=45, index=True)
+    domain: str = Field(max_length=255, index=True)
+    hits: int = Field(default=1)
+
+
+class ProxyConsumo(SQLModel, table=True):
+    """Consumo de ancho de banda por día e IP (suma de lo servido, sin contar bloqueos)."""
+    __tablename__ = "proxy_consumo"
+    __table_args__ = (UniqueConstraint("day", "ip"),)
+    id: Optional[int] = Field(default=None, primary_key=True)
+    day: date = Field(index=True)
+    ip: str = Field(max_length=45)
+    bytes_total: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))  # BigInteger: INTEGER se desborda a 2 GB
+    requests: int = Field(default=0)
+
+
+class ProxyVisita(SQLModel, table=True):
+    """Navegación permitida (2xx/3xx) agregada por día, IP y dominio. La envía proxy-sync.py."""
+    __tablename__ = "proxy_visitas"
+    __table_args__ = (UniqueConstraint("day", "ip", "domain"),)
+    id: Optional[int] = Field(default=None, primary_key=True)
+    day: date = Field(index=True)
+    ip: str = Field(max_length=45, index=True)
+    domain: str = Field(max_length=255, index=True)
+    hits: int = Field(default=0)
+    bytes_total: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
